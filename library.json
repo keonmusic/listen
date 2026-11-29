@@ -6,14 +6,15 @@
     "ash": { "title": "Ash’s Theme", "url": "https://www.dropbox.com/scl/fi/97fttqtb4v3tp5rmnwy1g/Ash-s-Theme.mp3?rlkey=zsddie3mpys7bduiskvifnq9z&st=76irv6cu&dl=0" },
     "kothari": { "title": "Kothari", "url": "https://www.dropbox.com/scl/fi/ioh1tnlg27czjtox9skk1/Kothari.mp3?rlkey=4s287ipekvnmkbkvqidvri6wa&st=79338y8p&dl=0" },
     "thermis": { "title": "Thermis", "url": "https://www.dropbox.com/scl/fi/2kzco10mw2orzp59n88jd/Thermis.mp3?rlkey=h7xgsqnw7inlb7wnn0wkv8lsk&dl=0" },
-    "monsterFactory": { "title": "Monster Factory", "url": "https://www.dropbox.com/scl/fi/recwoftimznukp8uc2e2x/Monster-Factory.mp3?rlkey=0edghnvc8u59dsbmfz4v0g3wx&st=22m7kkl9&dl=0" }
+    "monsterFactory": { "title": "Monster Factory", "url": "https://www.dropbox.com/scl/fi/recwoftimznukp8uc2e2x/Monster-Factory.mp3?rlkey=0edghnvc8u59dsbmfz4v0g3wx&st=22m7kkl9&dl=0" },
+    "mackiestheme": { "title": "Mackie’s theme", "url": "https://www.dropbox.com/scl/fi/st05awq9v5xo523u9ghb2/Mackie-s-theme.mp3?rlkey=xyw0cdvth2p1kig7ns2gmhs4l&dl=0" }
   },
   "albums": [
-    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "ash", "kothari", "thermis", "monsterFactory"] }
+    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "ash", "kothari", "thermis", "monsterFactory", "mackiestheme"] }
   ],
   "playlists": [
     { "name": "Fight tracks", "tracks": ["spider", "monsterFactory"] },
-    { "name": "Motifs", "tracks": ["void", "ash"] },
+    { "name": "Motifs", "tracks": ["void", "ash", "mackiestheme"] },
     { "name": "Ambient", "tracks": ["kothari", "thermis"] }
   ],
   "splash": {"url":"SplashScreen.mp4","sound":false}
