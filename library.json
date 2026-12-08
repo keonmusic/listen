@@ -10,7 +10,7 @@
     "mackiestheme": { "title": "Mackie’s theme", "url": "https://www.dropbox.com/scl/fi/st05awq9v5xo523u9ghb2/Mackie-s-theme.mp3?rlkey=xyw0cdvth2p1kig7ns2gmhs4l&dl=0" }
   },
   "albums": [
-    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "ash", "kothari", "thermis", "monsterFactory", "mackiestheme"] }
+    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "ash", "kothari", "thermis", "monsterFactory", "mackiestheme"], "colors": ["0, 208, 255", "153, 0, 255", "255, 123, 162"] }
   ],
   "playlists": [
     { "name": "Fight tracks", "tracks": ["spider", "monsterFactory"] },
