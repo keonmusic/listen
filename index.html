@@ -208,10 +208,21 @@ text-shadow:1.5px 0 rgba(63,182,201,.45),-1.5px 0 rgba(125,255,176,.3),0 0 12px 
 .row.on .eqi{display:flex}
 body:not(.playing) .row.on .eqi,.row.on:hover .eqi{display:none}
 body:not(.playing) .row.on .pi,.row.on:hover .pi{display:grid}
+
+/* ----- album colour theme: three colours drifting as a gradient behind the page, player bar and now-playing views ----- */
+:root{--t1:102,205,170;--t2:63,182,201;--t3:159,180,255;--ta:0}
+.holo-theme{position:absolute;inset:0;opacity:var(--ta);background:
+radial-gradient(85% 70% at 8% 6%,rgba(var(--t1),.66),transparent 76%),
+radial-gradient(80% 72% at 94% 36%,rgba(var(--t2),.56),transparent 78%),
+radial-gradient(95% 72% at 40% 110%,rgba(var(--t3),.66),transparent 80%)}
+.bar::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(90deg,rgba(var(--t1),.46),rgba(var(--t2),.36) 50%,rgba(var(--t3),.46))}
+.np::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(170deg,rgba(var(--t1),.36),rgba(var(--t2),.22) 55%,rgba(var(--t3),.36))}
+.npw::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(170deg,rgba(var(--t1),.42),rgba(var(--t2),.26) 55%,rgba(var(--t3),.42))}
 </style>
 </head>
 <body>
 <div class="holo-bg" aria-hidden="true">
+  <div class="holo-theme"></div>
   <div class="holo-grid"></div>
   </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -303,10 +314,10 @@ let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.cla
 let ALBUMS = [], PLAYLISTS = [], all = [], lists = [{ name: 'All tracks', tracks: [] }], loadErr = '';
 function setLibrary(lib) {
   const T = lib.tracks || {}, bad = [];
-  const mk = g => ({ name: g.name, art: g.art, tracks: (g.tracks || []).map(k => { if (!T[k]) bad.push('“' + k + '” (in ' + g.name + ')'); return T[k]; }).filter(Boolean) });
+  const mk = g => ({ name: g.name, art: g.art, colors: g.colors, tracks: (g.tracks || []).map(k => { if (!T[k]) bad.push('“' + k + '” (in ' + g.name + ')'); return T[k]; }).filter(Boolean) });
   if (lib.artist) SITE.artist = lib.artist;
   ALBUMS = (lib.albums || []).map(mk); PLAYLISTS = (lib.playlists || []).map(mk);
-  ALBUMS.forEach(al => al.tracks.forEach(t => { t.art = t.art || al.art; t.album = t.album || al.name; }));
+  ALBUMS.forEach(al => al.tracks.forEach(t => { t.art = t.art || al.art; t.album = t.album || al.name; t.colors = t.colors || al.colors; }));
   all = Object.values(T);
   lists = [{ name: 'All tracks', tracks: all }, ...ALBUMS, ...PLAYLISTS];
   return bad;
@@ -417,6 +428,7 @@ function ui() {
   $('#nt').textContent = cur ? cur.title : 'Nothing playing';
   $('#na').textContent = cur ? sub(cur) : 'Pick a track to start';
   renderList();
+  applyTheme();
 }
 function openQ(o) { qp.classList.toggle('open', o); qp.inert = !o; if (o) $('#qx').focus(); }
 
@@ -611,6 +623,33 @@ function runSplash(cfg) {
     }, { passive: true });
   }
 })();
+/* ---------- album colour theme ----------
+   Each album in library.json can have "colors": ["r,g,b", "r,g,b", "r,g,b"]. While a track from that album is the current one, the page
+   background, player bar and now-playing views glow with a gradient of those colours, which slowly drifts from one to the next. */
+const THEME_HOP_SECONDS = 12;
+const THEME = { cur: [[102, 205, 170], [63, 182, 201], [159, 180, 255]], tgt: null, k: 0, kt: 0, phase: 0, timer: 0, last: 0 };
+const themeReduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const parseRGB = s => { const p = String(s).split(',').map(x => Number(x.trim())); return p.length === 3 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 255) ? p : null; };
+function applyTheme() {
+  const cols = cur && Array.isArray(cur.colors) ? cur.colors.map(parseRGB).filter(Boolean) : [];
+  if (cols.length >= 2) { THEME.tgt = [cols[0], cols[1], cols[2] || cols[0]]; THEME.kt = 1; } else THEME.kt = 0;
+  themeKick();
+}
+function themeKick() { if (!THEME.timer) { THEME.last = performance.now(); THEME.timer = setTimeout(themeTick, 100); } }
+function themeTick() {
+  THEME.timer = 0;
+  const now = performance.now(), dt = Math.min(.5, (now - THEME.last) / 1000), lerp = (x, y, f) => x + (y - x) * f; THEME.last = now;
+  if (THEME.tgt) { const f = 1 - Math.exp(-dt / 1.6); THEME.cur.forEach((p, i) => p.forEach((v, c) => { p[c] = lerp(v, THEME.tgt[i][c], f); })); }
+  THEME.k = lerp(THEME.k, THEME.kt, 1 - Math.exp(-dt / 1.4));
+  const moving = THEME.kt > 0 && !a.paused && !document.hidden && !themeReduced;
+  if (moving) THEME.phase = (THEME.phase + dt / THEME_HOP_SECONDS) % 3;
+  const i = Math.floor(THEME.phase), f = THEME.phase - i, e = f * f * (3 - 2 * f), st = document.documentElement.style;
+  for (let s = 0; s < 3; s++) { const A = THEME.cur[(i + s) % 3], B = THEME.cur[(i + s + 1) % 3]; st.setProperty('--t' + (s + 1), A.map((v, c) => Math.round(lerp(v, B[c], e))).join(',')); }
+  st.setProperty('--ta', THEME.k.toFixed(3));
+  const settling = Math.abs(THEME.k - THEME.kt) > .004 || (THEME.tgt && THEME.cur.some((p, i2) => p.some((v, c) => Math.abs(v - THEME.tgt[i2][c]) > .6)));
+  if (moving || settling) THEME.timer = setTimeout(themeTick, 100);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) themeKick(); });
 load();
 </script>
 </body>
