@@ -12,8 +12,8 @@
     "aboveThePain": { "title": "Above the Pain", "url": "https://www.dropbox.com/scl/fi/imqsks1m5xi48nj5z18mp/Above-the-Pain.mp3?rlkey=v5zxwhu2uqdzrj7fi5e1q3pw4&st=u1wd0p50&dl=0" }
   },
   "albums": [
-    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "ash", "kothari", "thermis", "monsterFactory", "mackiestheme"], "colors": ["0, 125, 153", "92, 0, 153", "153, 74, 97"] },
-    { "name": "Original Compositions", "art": "IMG_6281 square.png", "tracks": ["ofStarsAndSupernovas", "aboveThePain"] }
+    { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "monsterFactory", "ash", "mackiestheme", "thermis", "kothari"], "colors": ["0, 125, 153", "92, 0, 153", "153, 74, 97"] },
+    { "name": "Original Compositions", "art": "IMG_6281 square.png", "tracks": ["ofStarsAndSupernovas", "aboveThePain"], "colors": ["44,150,115", "47,138,152", "39,67,170"] }
   ],
   "playlists": [
     { "name": "Fight tracks", "tracks": ["spider", "monsterFactory"] },
