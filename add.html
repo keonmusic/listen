@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Library helper</title>
-<meta name="robots" content="noindex">
-<link rel="icon" type="image/png" href="/RI%20logo%20nobackground.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Goldman:wght@400;700&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
@@ -46,6 +44,25 @@ small{color:var(--dim)}.note{color:var(--warn);font-size:14px}
 details{margin-top:10px;color:var(--dim)}summary{cursor:pointer;color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--acc);color:#04120d;padding:8px 16px;opacity:0;pointer-events:none;transition:opacity .2s;clip-path:var(--ch)}
 #toast.show{opacity:1}
+
+.grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:var(--dim);width:28px;text-align:center;font-size:18px;line-height:1;flex:none}
+.grip:hover{color:var(--acc)}
+body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.ghost{position:fixed;z-index:99;pointer-events:none;background:var(--acc);color:#04120d;padding:6px 14px;font-weight:600;opacity:.92;clip-path:var(--ch);max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropline{height:3px;margin:2px 0;background:var(--acc);box-shadow:0 0 8px var(--acc);list-style:none}
+.grp{background:var(--code);padding:10px 12px;margin-bottom:12px;border:1px solid transparent}
+.grp.over{border-color:var(--acc)}
+.gh{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+input.gname{flex:1;min-width:0;width:auto;margin:0;background:transparent;border:1px solid transparent;font:700 18px/1.2 Goldman,sans-serif;color:var(--text);padding:4px 6px}
+input.gname:hover{border-color:var(--line)}input.gname:focus{border-color:var(--acc);background:var(--panel)}
+.gcnt{color:var(--dim)}
+.sw{display:flex;gap:4px;align-items:center}.sw input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);background:none;cursor:pointer}
+.gl{list-style:none;padding:0;margin:0;min-height:36px}
+.gi{display:flex;align-items:center;gap:6px;padding:5px 2px;border-bottom:1px solid var(--line)}
+.gi.dragging,.row.dragging{opacity:.35}
+.gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gempty{color:var(--dim);padding:8px 4px;list-style:none}
+button.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -66,7 +83,13 @@ details{margin-top:10px;color:var(--dim)}summary{cursor:pointer;color:var(--acc)
 
   <div id="work" hidden>
     <section class="card">
-      <h2>2. Add a track</h2>
+      <h2>2. Albums and playlists</h2>
+      <p class="dim">Drag a track’s grip (⠿) to reorder it, or onto another album or playlist to move it. Hold Alt (Option on a Mac) while dropping to copy instead. Dragging from the track list above adds a copy to a list. Tap a name to rename it.</p>
+      <div id="groups"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. Add a track</h2>
       <label class="f">Dropbox link (set to “Anyone with the link”)<input type="text" id="link" inputmode="url" autocomplete="off" placeholder="https://www.dropbox.com/scl/fi/…"></label>
       <div class="note" id="linkNote"></div>
       <label class="f">Title<input type="text" id="title" autocomplete="off"></label>
@@ -74,7 +97,8 @@ details{margin-top:10px;color:var(--dim)}summary{cursor:pointer;color:var(--acc)
       <div class="note" id="keyNote"></div>
       <label class="f">Artist <small>(optional, otherwise the site default is used)</small><input type="text" id="artist" autocomplete="off"></label>
       <h3>Put it in these albums</h3><div class="chips" id="albums"></div>
-      <div class="add"><input type="text" id="nal" placeholder="New album name"><input type="text" id="nar" placeholder="Cover file, e.g. cover.png"><button class="btn alt" id="aal">Add album</button></div>
+      <div class="add"><input type="text" id="nal" placeholder="New album name"><input type="text" id="nar" placeholder="Cover file, e.g. cover.png"><span class="sw" title="The album’s three colours"><input type="color" id="nac0" value="#66cdaa" aria-label="Album colour 1"><input type="color" id="nac1" value="#3fb6c9" aria-label="Album colour 2"><input type="color" id="nac2" value="#9fb4ff" aria-label="Album colour 3"></span><button class="btn alt" id="aal">Add album</button></div>
+      <p class="dim" style="margin:6px 0 0;font-size:14px">The three squares are the new album’s colours. The player glows with them while the album plays.</p>
       <h3>Put it in these playlists</h3><div class="chips" id="playlists"></div>
       <div class="add"><input type="text" id="npl" placeholder="New playlist name"><button class="btn alt" id="apl">Add playlist</button></div>
       <p class="dim" style="margin:12px 0">A new album or playlist can be made without a track. A track in no album or playlist only shows under “All tracks”.</p>
@@ -82,7 +106,7 @@ details{margin-top:10px;color:var(--dim)}summary{cursor:pointer;color:var(--acc)
     </section>
 
     <section class="card">
-      <h2>3. Your new library.json</h2>
+      <h2>4. Your new library.json</h2>
       <p id="dirty" class="dim"></p>
       <ol>
         <li>Click Copy (or Download) below.</li>
@@ -100,6 +124,8 @@ details{margin-top:10px;color:var(--dim)}summary{cursor:pointer;color:var(--acc)
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const j = JSON.stringify;
+const rgbStr = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); };
+const rgbToHex = s => { const p = String(s).split(',').map(x => Number(x.trim())); return p.length === 3 && p.every(v => v >= 0 && v <= 255) ? '#' + p.map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : '#888888'; };
 let lib = null, snap = '', from = '', toastT, titleTouched = false, keyTouched = false;
 const sel = { albums: new Set(), playlists: new Set() }, newT = new Set(), newG = new Set();
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
@@ -161,12 +187,13 @@ function notes() {
 
 /* ---------- drawing the page ---------- */
 const groupsOf = k => [...lib.albums, ...lib.playlists].filter(g => g.tracks.includes(k)).map(g => g.name);
-function render() {
+function render(keep) {
+  if (!keep) renderGroups();
   const n = Object.keys(lib.tracks).length, dirty = j(lib) !== snap;
   $('#status').textContent = `Loaded from ${from}: ${n} track${n === 1 ? '' : 's'}, ${lib.albums.length} album${lib.albums.length === 1 ? '' : 's'}, ${lib.playlists.length} playlist${lib.playlists.length === 1 ? '' : 's'}.`;
   $('#tracks').innerHTML = Object.entries(lib.tracks).map(([k, t]) => {
     const g = groupsOf(k);
-    return `<div class="row"><div class="w"><b>${esc(t.title || k)} ${newT.has(k) ? '<span class="tag">new</span>' : ''}</b><small>${esc(k)} – ${esc(g.length ? g.join(', ') : 'not in an album or playlist')}</small></div><button class="x" data-rm="${esc(k)}" aria-label="Remove ${esc(t.title || k)}">×</button></div>`;
+    return `<div class="row"><span class="grip" data-pool="${esc(k)}" title="Drag onto an album or playlist">⠿</span><div class="w"><b>${esc(t.title || k)} ${newT.has(k) ? '<span class="tag">new</span>' : ''}</b><small>${esc(k)} – ${esc(g.length ? g.join(', ') : 'not in an album or playlist')}</small></div><button class="x" data-rm="${esc(k)}" aria-label="Remove ${esc(t.title || k)}">×</button></div>`;
   }).join('') || '<p class="dim">No tracks yet.</p>';
   for (const k of ['albums', 'playlists']) {
     $('#' + k).innerHTML = lib[k].map(g => `<label class="chip${sel[k].has(g.name) ? ' on' : ''}"><input type="checkbox" data-k="${k}" data-n="${esc(g.name)}"${sel[k].has(g.name) ? ' checked' : ''}>${esc(g.name)} <small>${g.tracks.length}</small>${newG.has(k + g.name) ? ' <small>new</small>' : ''}</label>`).join('') || '<span class="dim">None yet</span>';
@@ -174,6 +201,83 @@ function render() {
   $('#dirty').textContent = dirty ? 'You have changes that aren’t uploaded yet. The file below includes them.' : 'No changes yet. This is the same as your current file.';
   $('#out').textContent = fmtLib(lib);
 }
+
+/* ---------- albums and playlists: rename, colours, drag and drop ---------- */
+function renderGroups() {
+  const el = $('#groups'); if (!el) return;
+  const kinds = [['albums', 'Albums', 'album'], ['playlists', 'Playlists', 'playlist']];
+  el.innerHTML = kinds.map(([kind, label, one]) => '<h3>' + label + '</h3>' + (lib[kind].map((g, gi) => {
+    const sw = kind !== 'albums' ? '' : '<span class="sw">' + (g.colors && g.colors.length
+      ? g.colors.slice(0, 3).map((c, ci) => `<input type="color" data-gc="${kind}:${gi}:${ci}" value="${rgbToHex(c)}" aria-label="Colour ${ci + 1}">`).join('')
+      : `<button class="lnk" data-addcol="${gi}">Add colours</button>`) + '</span>';
+    const items = g.tracks.map(k => lib.tracks[k] ? `<li class="gi" data-key="${esc(k)}"><span class="grip" data-from="${kind}:${gi}" data-key="${esc(k)}" title="Drag to reorder or move">⠿</span><span class="gt">${esc(lib.tracks[k].title || k)}</span><button class="x" data-grm="${kind}:${gi}:${esc(k)}" aria-label="Remove from ${esc(g.name)}">×</button></li>` : '').join('');
+    return `<div class="grp" data-kind="${kind}" data-gi="${gi}"><div class="gh"><input type="text" class="gname" data-gn="${kind}:${gi}" value="${esc(g.name)}" aria-label="Name of this ${one}">${sw}<small class="gcnt">${g.tracks.length}</small></div><ul class="gl" data-kind="${kind}" data-gi="${gi}">${items || '<li class="gempty">Drop tracks here</li>'}</ul></div>`;
+  }).join('') || '<p class="dim">None yet. Make one in the “Add a track” section below.</p>')).join('');
+}
+function renameGroup(ref, val) {
+  const [kind, gi] = ref.split(':'), g = lib[kind][+gi], name = val.trim(), old = g.name;
+  if (!name || name === old) return render();
+  if ([...lib.albums, ...lib.playlists].some(x => x !== g && x.name === name)) { toast('There is already a list called “' + name + '”'); return render(); }
+  g.name = name; if (sel[kind].delete(old)) sel[kind].add(name); if (newG.delete(kind + old)) newG.add(kind + name);
+  render(); toast('Renamed to “' + name + '”');
+}
+$('#groups').addEventListener('change', e => { const n = e.target.closest('[data-gn]'); if (n) renameGroup(n.dataset.gn, n.value); });
+$('#groups').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-gn]')) e.target.blur(); });
+$('#groups').addEventListener('input', e => {
+  const c = e.target.closest('[data-gc]'); if (!c) return;
+  const [kind, gi, ci] = c.dataset.gc.split(':'); lib[kind][+gi].colors[+ci] = rgbStr(c.value); render(true);
+});
+$('#groups').addEventListener('click', e => {
+  const r = e.target.closest('[data-grm]'), a = e.target.closest('[data-addcol]');
+  if (r) { const [kind, gi, ...rest] = r.dataset.grm.split(':'), key = rest.join(':'), g = lib[kind][+gi]; g.tracks = g.tracks.filter(k => k !== key); render(); }
+  else if (a) { lib.albums[+a.dataset.addcol].colors = ['102,205,170', '63,182,201', '159,180,255']; render(); }
+});
+
+/* Drag and drop with pointer events, so it works with a mouse and with a finger. */
+let drag = null;
+function dropSpot(x, y) {
+  const el = document.elementFromPoint(x, y), list = el && el.closest('.gl'); if (!list) return null;
+  const items = [...list.querySelectorAll('.gi')].filter(li => !li.classList.contains('dragging')); let idx = items.length;
+  for (let i = 0; i < items.length; i++) { const r = items[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { idx = i; break; } }
+  return { list, kind: list.dataset.kind, gi: +list.dataset.gi, idx, items };
+}
+function applyDrop(d, s, copy) {
+  const g = lib[s.kind][s.gi], before = s.items[s.idx] ? s.items[s.idx].dataset.key : null, same = d.from && d.from.kind === s.kind && d.from.gi === s.gi;
+  if (d.from && !same && !copy) { const src = lib[d.from.kind][d.from.gi]; src.tracks = src.tracks.filter(k => k !== d.key); }
+  g.tracks = g.tracks.filter(k => k !== d.key);
+  const pos = before ? g.tracks.indexOf(before) : -1; g.tracks.splice(pos < 0 ? g.tracks.length : pos, 0, d.key);
+  return same ? '' : (!d.from ? 'Added to “' : copy ? 'Copied to “' : 'Moved to “') + g.name + '”';
+}
+const moveGhost = e => { drag.ghost.style.left = e.clientX + 12 + 'px'; drag.ghost.style.top = e.clientY + 8 + 'px'; };
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.grip'); if (!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const key = h.dataset.key || h.dataset.pool; if (!key || !lib) return;
+  const fr = h.dataset.from ? h.dataset.from.split(':') : null; e.preventDefault();
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = (lib.tracks[key] && lib.tracks[key].title) || key; document.body.appendChild(ghost);
+  const line = document.createElement('li'); line.className = 'dropline';
+  drag = { key, from: fr ? { kind: fr[0], gi: +fr[1] } : null, id: e.pointerId, ghost, line, spot: null };
+  h.closest('li, .row').classList.add('dragging'); document.body.classList.add('dragging');
+  try { h.setPointerCapture(e.pointerId); } catch {}
+  moveGhost(e);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return; moveGhost(e);
+  if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
+  const s = dropSpot(e.clientX, e.clientY); drag.spot = s;
+  document.querySelectorAll('.grp.over').forEach(x => x.classList.remove('over'));
+  if (!s) { drag.line.remove(); return; }
+  s.list.closest('.grp').classList.add('over');
+  const ref = s.items[s.idx] || null; ref ? s.list.insertBefore(drag.line, ref) : s.list.appendChild(drag.line);
+});
+function endDrag(e, ok) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag, s = d.spot; drag = null; d.ghost.remove(); d.line.remove();
+  document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
+  document.querySelectorAll('.grp.over').forEach(x => x.classList.remove('over')); document.body.classList.remove('dragging');
+  if (ok && s) { const msg = applyDrop(d, s, e.altKey || e.ctrlKey); render(); if (msg) toast(msg); }
+}
+document.addEventListener('pointerup', e => endDrag(e, true));
+document.addEventListener('pointercancel', e => endDrag(e, false));
 
 function copy(t, b) {
   const ok = () => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
@@ -202,7 +306,7 @@ $('#tracks').onclick = e => {
 function addGroup(kind, nameEl, artEl) {
   const n = nameEl.value.trim(); if (!n || lib[kind].some(g => g.name === n)) return;
   const g = { name: n }; const art = artEl && artEl.value.trim(); if (art) g.art = art;
-  g.tracks = []; lib[kind].push(g); sel[kind].add(n); newG.add(kind + n);
+  g.tracks = []; if (kind === 'albums') g.colors = ['#nac0', '#nac1', '#nac2'].map(id => rgbStr($(id).value)); lib[kind].push(g); sel[kind].add(n); newG.add(kind + n);
   nameEl.value = ''; if (artEl) artEl.value = ''; render();
 }
 $('#aal').onclick = () => addGroup('albums', $('#nal'), $('#nar'));
