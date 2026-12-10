@@ -218,6 +218,25 @@ radial-gradient(95% 72% at 40% 110%,rgba(var(--t3),.66),transparent 80%)}
 .bar::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(90deg,rgba(var(--t1),.46),rgba(var(--t2),.36) 50%,rgba(var(--t3),.46))}
 .np::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(170deg,rgba(var(--t1),.36),rgba(var(--t2),.22) 55%,rgba(var(--t3),.36))}
 .npw::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--ta);background:linear-gradient(170deg,rgba(var(--t1),.42),rgba(var(--t2),.26) 55%,rgba(var(--t3),.42))}
+
+/* ----- smooth fade for the album colours ----- */
+.holo-theme,.bar::before,.np::before,.npw::before{transition:opacity 2.2s ease}
+
+/* ----- home screen ----- */
+main:not(.home) #home,main.home .hd,main.home #rows{display:none}
+.hs{font:700 13px/1 Goldman,sans-serif;letter-spacing:.14em;color:var(--dim);margin:26px 2px 14px}
+#home h1{margin-bottom:2px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:24px 18px}
+.acard{display:flex;flex-direction:column;gap:10px;text-align:left;color:var(--text);cursor:pointer;background:none;border:0;padding:0;min-width:0}
+.acw{display:block;filter:drop-shadow(0 0 8px rgba(var(--gc,102,205,170),.5));transition:filter .2s,transform .2s}
+.acov{display:block;width:100%;aspect-ratio:1;background:linear-gradient(135deg,#0e3b3a,#1c3f66) center/cover;clip-path:var(--ch)}
+.acap{font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:1px 0 rgba(63,182,201,.4),-1px 0 rgba(125,255,176,.25),0 0 10px rgba(102,205,170,.3)}
+@media(hover:hover){.acard:hover .acw{transform:translateY(-3px);filter:drop-shadow(0 0 14px rgba(var(--gc,102,205,170),.85))}}
+.acard:active .acw{transform:scale(.98)}
+.plist{display:flex;flex-direction:column;gap:2px;max-width:560px}
+.plist .si{padding:12px 14px;border-bottom:1px solid rgba(102,205,170,.14)}
+.top .logo,.top .brand{cursor:pointer}
+@media(max-width:760px){.agrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}}
 </style>
 </head>
 <body>
@@ -247,6 +266,11 @@ radial-gradient(95% 72% at 40% 110%,rgba(var(--t3),.66),transparent 80%)}
 <aside class="side" aria-label="Albums and playlists"><nav id="pls"></nav></aside>
 
 <main>
+  <section id="home" aria-label="Home">
+    <h1>Home</h1>
+    <h2 class="hs">Albums</h2><div class="agrid" id="agrid"></div>
+    <h2 class="hs">Playlists</h2><div class="plist" id="plist"></div>
+  </section>
   <div class="hd">
     <div><h1 id="title"></h1><small id="count"></small></div>
     <button class="go" id="go"><svg class="ic"><use href="#i-play"/></svg>Play</button>
@@ -336,7 +360,7 @@ async function load() {
 }
 const sub = t => [t.artist || SITE.artist, t.album].filter(Boolean).join(' – ');
 const artUrl = t => t && t.art ? new URL(encodeURI(t.art), location.href).href : '';
-let view = 0, src = [], ctx = [], ci = -1, ctxName = '', queue = [], hist = [], cur = null, scrubbing = false;
+let view = -1, src = [], ctx = [], ci = -1, ctxName = '', queue = [], hist = [], cur = null, scrubbing = false;
 let shuffle = store.get('shuffle', false), loop = store.get('loop', 'off');
 a.volume = store.get('vol', 0.8); a.loop = loop === 'one';
 
@@ -347,7 +371,7 @@ function build() {
   ci = ctx.findIndex(t => t.url === cur.url);
 }
 function playFrom(list, i) {
-  const t = list[i]; src = list.slice(); ctxName = lists[view].name;
+  const t = list[i]; src = list.slice(); ctxName = (lists[view] || lists[0]).name;
   ctx = shuffle ? [t, ...shuf(src.filter(x => x !== t))] : src.slice(); ci = shuffle ? 0 : i;
   start(t, true);
 }
@@ -375,7 +399,7 @@ function prev() {
   start(t, false);
 }
 function toggle() {
-  if (!cur) { if (queue.length) next(); else if (lists[view].tracks.length) playFrom(lists[view].tracks, 0); return; }
+  if (!cur) { if (queue.length) next(); else { const L = (lists[view] || lists[0]).tracks; if (L.length) playFrom(L, 0); } return; }
   a.paused ? a.play().catch(() => {}) : a.pause();
 }
 function qAdd(t, top) { top ? queue.unshift(t) : queue.push(t); toast(top ? 'Playing next: ' + t.title : 'Added to queue: ' + t.title); renderQ(); }
@@ -383,17 +407,31 @@ function qAdd(t, top) { top ? queue.unshift(t) : queue.push(t); toast(top ? 'Pla
 /* ---------- rendering ---------- */
 function renderNav() {
   const nA = ALBUMS.length, it = (l, i) => `<button class="si${i === view ? ' on' : ''}" data-v="${i}">${esc(l.name)}<small>${l.tracks.length}</small></button>`;
-  const grp = (label, from, to) => to > from ? `<h4>${label}</h4>` + lists.slice(from, to).map((l, k) => it(l, from + k)).join('') : '';
-  $('#pls').innerHTML = it(lists[0], 0) + grp('Albums', 1, 1 + nA) + grp('Playlists', 1 + nA, lists.length);
+  const albums = nA ? '<h4>Albums</h4>' + lists.slice(1, 1 + nA).map((l, k) => it(l, 1 + k)).join('') : '';
+  const plays = '<h4>Playlists</h4>' + it(lists[0], 0) + lists.slice(1 + nA).map((l, k) => it(l, 1 + nA + k)).join('');
+  $('#pls').innerHTML = `<button class="si${view < 0 ? ' on' : ''}" data-v="-1">Home</button>` + albums + plays;
 }
 function renderSide() {
-  const opt = (l, i) => `<option value="${i}"${i === view ? ' selected' : ''}>${esc(l.name)}</option>`;
-  const grp = (label, from, to) => to > from ? `<optgroup label="${label}">${lists.slice(from, to).map((l, k) => opt(l, from + k)).join('')}</optgroup>` : '';
-  const nA = ALBUMS.length;
-  $('#view').innerHTML = opt(lists[0], 0) + grp('Albums', 1, 1 + nA) + grp('Playlists', 1 + nA, lists.length);
+  const opt = (l, i) => `<option value="${i}"${i === view ? ' selected' : ''}>${esc(l.name)}</option>`, nA = ALBUMS.length;
+  const albums = nA ? `<optgroup label="Albums">${lists.slice(1, 1 + nA).map((l, k) => opt(l, 1 + k)).join('')}</optgroup>` : '';
+  const plays = `<optgroup label="Playlists">${opt(lists[0], 0)}${lists.slice(1 + nA).map((l, k) => opt(l, 1 + nA + k)).join('')}</optgroup>`;
+  $('#view').innerHTML = `<option value="-1"${view < 0 ? ' selected' : ''}>Home</option>` + albums + plays;
   renderNav();
 }
+let homeSig = '';
+function renderHome() {
+  const sig = JSON.stringify([loadErr, ALBUMS.map(g => [g.name, g.art, g.colors]), lists.map(l => [l.name, l.tracks.length])]);
+  if (sig === homeSig) return; homeSig = sig;
+  $('#agrid').innerHTML = loadErr ? `<p class="empty">${esc(loadErr)}</p>` : ALBUMS.map((g, k) => {
+    const c = (g.colors || []).map(parseRGB).find(Boolean), art = artUrl(g).replace(/'/g, '%27');
+    return `<button class="acard" data-v="${k + 1}"><span class="acw"${c ? ` style="--gc:${c.join(',')}"` : ''}><span class="acov"${art ? ` style="background-image:url('${art}'),linear-gradient(135deg,#0e3b3a,#1c3f66)"` : ''}></span></span><span class="acap">${esc(g.name)}</span></button>`;
+  }).join('') || '<p class="empty">No albums yet.</p>';
+  const nA = ALBUMS.length, row = (l, i) => `<button class="si" data-v="${i}">${esc(l.name)}<small>${l.tracks.length}</small></button>`;
+  $('#plist').innerHTML = row(lists[0], 0) + lists.slice(1 + nA).map((l, k) => row(l, 1 + nA + k)).join('');
+}
 function renderList() {
+  $('main').classList.toggle('home', view < 0);
+  if (view < 0) { renderHome(); return; }
   const L = lists[view].tracks;
   $('#title').textContent = lists[view].name;
   $('#count').textContent = L.length + (L.length === 1 ? ' track' : ' tracks');
@@ -433,9 +471,12 @@ function ui() {
 function openQ(o) { qp.classList.toggle('open', o); qp.inert = !o; if (o) $('#qx').focus(); }
 
 /* ---------- events ---------- */
-$('#view').onchange = e => { view = +e.target.value; renderNav(); renderList(); $('main').scrollTop = 0; };
-$('#pls').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; view = +b.dataset.v; $('#view').value = view; renderNav(); renderList(); $('main').scrollTop = 0; };
-$('#go').onclick = () => { const L = lists[view].tracks; if (L.length) playFrom(L, shuffle ? Math.random() * L.length | 0 : 0); };
+function goto(v) { view = v; $('#view').value = v; renderNav(); renderList(); $('main').scrollTop = 0; }
+$('#view').onchange = e => goto(+e.target.value);
+$('#pls').onclick = e => { const b = e.target.closest('[data-v]'); if (b) goto(+b.dataset.v); };
+$('#home').onclick = e => { const b = e.target.closest('[data-v]'); if (b) goto(+b.dataset.v); };
+$('.top').addEventListener('click', e => { if (e.target.closest('.logo,.brand')) goto(-1); });
+$('#go').onclick = () => { if (view < 0) return; const L = lists[view].tracks; if (L.length) playFrom(L, shuffle ? Math.random() * L.length | 0 : 0); };
 $('#rows').onclick = e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const L = lists[view].tracks, i = +b.closest('li').dataset.i;
@@ -627,27 +668,34 @@ function runSplash(cfg) {
    Each album in library.json can have "colors": ["r,g,b", "r,g,b", "r,g,b"]. While a track from that album is the current one, the page
    background, player bar and now-playing views glow with a gradient of those colours, which slowly drifts from one to the next. */
 const THEME_HOP_SECONDS = 12;
-const THEME = { cur: [[102, 205, 170], [63, 182, 201], [159, 180, 255]], tgt: null, k: 0, kt: 0, phase: 0, timer: 0, last: 0 };
+const THEME = { cur: [[102, 205, 170], [63, 182, 201], [159, 180, 255]], tgt: null, on: 0, phase: 0, timer: 0, raf: 0, last: 0 };
 const themeReduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const parseRGB = s => { const p = String(s).split(',').map(x => Number(x.trim())); return p.length === 3 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 255) ? p : null; };
 function applyTheme() {
   const cols = cur && Array.isArray(cur.colors) ? cur.colors.map(parseRGB).filter(Boolean) : [];
-  if (cols.length >= 2) { THEME.tgt = [cols[0], cols[1], cols[2] || cols[0]]; THEME.kt = 1; } else THEME.kt = 0;
+  if (cols.length >= 2) {
+    const tgt = [cols[0], cols[1], cols[2] || cols[0]];
+    if (!THEME.on) THEME.cur = tgt.map(p => p.slice());   // fading in from nothing: nothing to blend, only the fade
+    THEME.tgt = tgt; THEME.on = 1;
+  } else THEME.on = 0;
+  document.documentElement.style.setProperty('--ta', THEME.on);   // the fade itself is a CSS transition, so it stays smooth
   themeKick();
 }
-function themeKick() { if (!THEME.timer) { THEME.last = performance.now(); THEME.timer = setTimeout(themeTick, 100); } }
+function themeKick() { if (!THEME.timer && !THEME.raf) { THEME.last = performance.now(); THEME.timer = setTimeout(themeTick, 0); } }
 function themeTick() {
-  THEME.timer = 0;
-  const now = performance.now(), dt = Math.min(.5, (now - THEME.last) / 1000), lerp = (x, y, f) => x + (y - x) * f; THEME.last = now;
-  if (THEME.tgt) { const f = 1 - Math.exp(-dt / 1.6); THEME.cur.forEach((p, i) => p.forEach((v, c) => { p[c] = lerp(v, THEME.tgt[i][c], f); })); }
-  THEME.k = lerp(THEME.k, THEME.kt, 1 - Math.exp(-dt / 1.4));
-  const moving = THEME.kt > 0 && !a.paused && !document.hidden && !themeReduced;
+  THEME.timer = 0; THEME.raf = 0;
+  const now = performance.now(), dt = Math.min(.25, (now - THEME.last) / 1000), lerp = (x, y, f) => x + (y - x) * f; THEME.last = now;
+  let settling = false;
+  if (THEME.on && THEME.tgt) {   // moving from one album's colours to another's: blend every frame
+    const f = 1 - Math.exp(-dt / 1.2);
+    THEME.cur.forEach((p, i) => p.forEach((v, c) => { const t = THEME.tgt[i][c], nv = Math.abs(t - v) < .05 ? t : lerp(v, t, f); p[c] = nv; if (nv !== t) settling = true; }));
+  }
+  const moving = THEME.on && !a.paused && !document.hidden && !themeReduced;
   if (moving) THEME.phase = (THEME.phase + dt / THEME_HOP_SECONDS) % 3;
   const i = Math.floor(THEME.phase), f = THEME.phase - i, e = f * f * (3 - 2 * f), st = document.documentElement.style;
-  for (let s = 0; s < 3; s++) { const A = THEME.cur[(i + s) % 3], B = THEME.cur[(i + s + 1) % 3]; st.setProperty('--t' + (s + 1), A.map((v, c) => Math.round(lerp(v, B[c], e))).join(',')); }
-  st.setProperty('--ta', THEME.k.toFixed(3));
-  const settling = Math.abs(THEME.k - THEME.kt) > .004 || (THEME.tgt && THEME.cur.some((p, i2) => p.some((v, c) => Math.abs(v - THEME.tgt[i2][c]) > .6)));
-  if (moving || settling) THEME.timer = setTimeout(themeTick, 100);
+  for (let s = 0; s < 3; s++) { const A = THEME.cur[(i + s) % 3], B = THEME.cur[(i + s + 1) % 3]; st.setProperty('--t' + (s + 1), A.map((v, c) => lerp(v, B[c], e).toFixed(1)).join(',')); }
+  if (settling) THEME.raf = requestAnimationFrame(themeTick);
+  else if (moving) THEME.timer = setTimeout(themeTick, 50);   // the slow drift needs far fewer updates
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) themeKick(); });
 load();
