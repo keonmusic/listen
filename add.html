@@ -65,6 +65,11 @@ input.gname:hover{border-color:var(--line)}input.gname:focus{border-color:var(--
 .gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gempty{color:var(--dim);padding:8px 4px;list-style:none}
 button.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:0;white-space:nowrap}
+
+.tg{background:none;border:0;color:var(--acc);font-size:24px;line-height:1;width:28px;height:28px;cursor:pointer;transition:transform .15s;padding:0;flex:none}
+.grp.open .tg{transform:rotate(90deg)}
+.gname.static{flex:1;min-width:0;font:700 18px/1.2 Goldman,sans-serif;padding:4px 6px}
+.gh{cursor:pointer}
 </style>
 </head>
 <body>
@@ -86,7 +91,7 @@ button.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;c
   <div id="work" hidden>
     <section class="card">
       <h2>2. Albums and playlists</h2>
-      <p class="dim">Drag a track’s grip (⠿) to reorder it, or onto another album or playlist to move it. Hold Alt (Option on a Mac) while dropping to copy instead. Dragging from the track list above adds a copy to a list. Tap a name to rename it.</p>
+      <p class="dim">Tap an album or playlist to open it. Drag a track’s grip (⠿) to reorder it, or onto another album or playlist, even a closed one, to move it. Hold Alt (Option on a Mac) while dropping to copy instead. “All tracks” sets the order of the full list on the site: drag its tracks to reorder them, or onto a list to add a copy. Tap a name to rename it.</p>
       <div id="groups"></div>
     </section>
 
@@ -205,22 +210,33 @@ function render(keep) {
 }
 
 /* ---------- albums and playlists: rename, colours, drag and drop ---------- */
+const openG = new Set();
+function setOpen(card, open) {
+  const id = card.dataset.id; open ? openG.add(id) : openG.delete(id); card.classList.toggle('open', open);
+  const l = card.querySelector('.gl'); if (l) l.hidden = !open; const b = card.querySelector('[data-tg]'); if (b) b.setAttribute('aria-expanded', open);
+}
 function renderGroups() {
   const el = $('#groups'); if (!el) return;
-  const kinds = [['albums', 'Albums', 'album'], ['playlists', 'Playlists', 'playlist']];
-  el.innerHTML = kinds.map(([kind, label, one]) => '<h3>' + label + '</h3>' + (lib[kind].map((g, gi) => {
+  const card = (kind, gi, g, one) => {
+    const id = kind + ':' + (kind === 'all' ? 'all' : g.name), open = openG.has(id), keys = kind === 'all' ? Object.keys(lib.tracks) : g.tracks;
     const sw = kind !== 'albums' ? '' : '<span class="sw">' + (g.colors && g.colors.length
       ? g.colors.slice(0, 3).map((c, ci) => `<input type="color" data-gc="${kind}:${gi}:${ci}" value="${rgbToHex(c)}" aria-label="Colour ${ci + 1}">`).join('')
       : `<button class="lnk" data-addcol="${gi}">Add colours</button>`) + '</span>';
-    const items = g.tracks.map(k => lib.tracks[k] ? `<li class="gi" data-key="${esc(k)}"><span class="grip" data-from="${kind}:${gi}" data-key="${esc(k)}" title="Drag to reorder or move">⠿</span><span class="gt">${esc(lib.tracks[k].title || k)}</span><button class="x" data-grm="${kind}:${gi}:${esc(k)}" aria-label="Remove from ${esc(g.name)}">×</button></li>` : '').join('');
-    return `<div class="grp" data-kind="${kind}" data-gi="${gi}"><div class="gh"><input type="text" class="gname" data-gn="${kind}:${gi}" value="${esc(g.name)}" aria-label="Name of this ${one}">${sw}<small class="gcnt">${g.tracks.length}</small></div><ul class="gl" data-kind="${kind}" data-gi="${gi}">${items || '<li class="gempty">Drop tracks here</li>'}</ul></div>`;
-  }).join('') || '<p class="dim">None yet. Make one in the “Add a track” section below.</p>')).join('');
+    const name = kind === 'all' ? '<span class="gname static">All tracks</span>' : `<input type="text" class="gname" data-gn="${kind}:${gi}" value="${esc(g.name)}" aria-label="Name of this ${one}">`;
+    const items = keys.map(k => lib.tracks[k] ? `<li class="gi" data-key="${esc(k)}"><span class="grip" data-from="${kind}:${gi}" data-key="${esc(k)}" title="Drag to reorder or move">⠿</span><span class="gt">${esc(lib.tracks[k].title || k)}</span>` +
+      (kind === 'all' ? '' : `<button class="x" data-grm="${kind}:${gi}:${esc(k)}" aria-label="Remove from ${esc(g.name)}">×</button>`) + '</li>' : '').join('');
+    return `<div class="grp${open ? ' open' : ''}" data-kind="${kind}" data-gi="${gi}" data-id="${esc(id)}"><div class="gh"><button class="tg" data-tg aria-expanded="${open}" aria-label="Show or hide the tracks">›</button>${name}${sw}<small class="gcnt">${keys.length}</small></div>` +
+      `<ul class="gl" data-kind="${kind}" data-gi="${gi}"${open ? '' : ' hidden'}>${items || '<li class="gempty">Drop tracks here</li>'}</ul></div>`;
+  };
+  const none = '<p class="dim">None yet. Make one in the “Add a track” section below.</p>';
+  el.innerHTML = '<h3>Albums</h3>' + (lib.albums.map((g, gi) => card('albums', gi, g, 'album')).join('') || none) +
+    '<h3>Playlists</h3>' + card('all', 0, null, '') + lib.playlists.map((g, gi) => card('playlists', gi, g, 'playlist')).join('');
 }
 function renameGroup(ref, val) {
   const [kind, gi] = ref.split(':'), g = lib[kind][+gi], name = val.trim(), old = g.name;
   if (!name || name === old) return render();
   if ([...lib.albums, ...lib.playlists].some(x => x !== g && x.name === name)) { toast('There is already a list called “' + name + '”'); return render(); }
-  g.name = name; if (sel[kind].delete(old)) sel[kind].add(name); if (newG.delete(kind + old)) newG.add(kind + name);
+  g.name = name; if (openG.delete(kind + ':' + old)) openG.add(kind + ':' + name); if (sel[kind].delete(old)) sel[kind].add(name); if (newG.delete(kind + old)) newG.add(kind + name);
   render(); toast('Renamed to “' + name + '”');
 }
 $('#groups').addEventListener('change', e => { const n = e.target.closest('[data-gn]'); if (n) renameGroup(n.dataset.gn, n.value); });
@@ -230,7 +246,8 @@ $('#groups').addEventListener('input', e => {
   const [kind, gi, ci] = c.dataset.gc.split(':'); lib[kind][+gi].colors[+ci] = rgbStr(c.value); render(true);
 });
 $('#groups').addEventListener('click', e => {
-  const r = e.target.closest('[data-grm]'), a = e.target.closest('[data-addcol]');
+  const r = e.target.closest('[data-grm]'), a = e.target.closest('[data-addcol]'), gh = e.target.closest('.gh');
+  if (!r && !a && gh && !e.target.closest('input')) { const c = gh.closest('.grp'); setOpen(c, !openG.has(c.dataset.id)); return; }
   if (r) { const [kind, gi, ...rest] = r.dataset.grm.split(':'), key = rest.join(':'), g = lib[kind][+gi]; g.tracks = g.tracks.filter(k => k !== key); render(); }
   else if (a) { lib.albums[+a.dataset.addcol].colors = ['102,205,170', '63,182,201', '159,180,255']; render(); }
 });
@@ -238,17 +255,24 @@ $('#groups').addEventListener('click', e => {
 /* Drag and drop with pointer events, so it works with a mouse and with a finger. */
 let drag = null;
 function dropSpot(x, y) {
-  const el = document.elementFromPoint(x, y), list = el && el.closest('.gl'); if (!list) return null;
+  const el = document.elementFromPoint(x, y), card = el && el.closest('.grp'); if (!card) return null;
+  const list = card.querySelector('.gl'), onList = !!el.closest('.gl') && !list.hidden;
   const items = [...list.querySelectorAll('.gi')].filter(li => !li.classList.contains('dragging')); let idx = items.length;
-  for (let i = 0; i < items.length; i++) { const r = items[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { idx = i; break; } }
-  return { list, kind: list.dataset.kind, gi: +list.dataset.gi, idx, items };
+  if (onList) for (let i = 0; i < items.length; i++) { const r = items[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { idx = i; break; } }
+  return { card, list, kind: card.dataset.kind, gi: +card.dataset.gi, idx, items };
 }
+const dropOk = (d, s) => s.kind !== 'all' || (d.from && d.from.kind === 'all');   // only All tracks itself can be reordered inside All tracks
 function applyDrop(d, s, copy) {
-  const g = lib[s.kind][s.gi], before = s.items[s.idx] ? s.items[s.idx].dataset.key : null, same = d.from && d.from.kind === s.kind && d.from.gi === s.gi;
-  if (d.from && !same && !copy) { const src = lib[d.from.kind][d.from.gi]; src.tracks = src.tracks.filter(k => k !== d.key); }
+  const before = s.items[s.idx] ? s.items[s.idx].dataset.key : null;
+  if (s.kind === 'all') {   // reorder the master list
+    const keys = Object.keys(lib.tracks).filter(k => k !== d.key), pos = before ? keys.indexOf(before) : -1; keys.splice(pos < 0 ? keys.length : pos, 0, d.key);
+    const nt = {}; keys.forEach(k => { nt[k] = lib.tracks[k]; }); lib.tracks = nt; return '';
+  }
+  const g = lib[s.kind][s.gi], fromAll = d.from && d.from.kind === 'all', same = d.from && d.from.kind === s.kind && d.from.gi === s.gi, copying = copy || fromAll;
+  if (d.from && !same && !copying) { const src = lib[d.from.kind][d.from.gi]; src.tracks = src.tracks.filter(k => k !== d.key); }
   g.tracks = g.tracks.filter(k => k !== d.key);
   const pos = before ? g.tracks.indexOf(before) : -1; g.tracks.splice(pos < 0 ? g.tracks.length : pos, 0, d.key);
-  return same ? '' : (!d.from ? 'Added to “' : copy ? 'Copied to “' : 'Moved to “') + g.name + '”';
+  return same ? '' : (!d.from || fromAll ? 'Added to “' : copy ? 'Copied to “' : 'Moved to “') + g.name + '”';
 }
 const moveGhost = e => { drag.ghost.style.left = e.clientX + 12 + 'px'; drag.ghost.style.top = e.clientY + 8 + 'px'; };
 document.addEventListener('pointerdown', e => {
@@ -257,7 +281,7 @@ document.addEventListener('pointerdown', e => {
   const fr = h.dataset.from ? h.dataset.from.split(':') : null; e.preventDefault();
   const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = (lib.tracks[key] && lib.tracks[key].title) || key; document.body.appendChild(ghost);
   const line = document.createElement('li'); line.className = 'dropline';
-  drag = { key, from: fr ? { kind: fr[0], gi: +fr[1] } : null, id: e.pointerId, ghost, line, spot: null };
+  drag = { key, from: fr ? { kind: fr[0], gi: +fr[1] } : null, id: e.pointerId, ghost, line, spot: null, hoverId: null, hoverT: 0 };
   h.closest('li, .row').classList.add('dragging'); document.body.classList.add('dragging');
   try { h.setPointerCapture(e.pointerId); } catch {}
   moveGhost(e);
@@ -265,18 +289,24 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return; moveGhost(e);
   if (e.clientY < 70) scrollBy(0, -14); else if (e.clientY > innerHeight - 70) scrollBy(0, 14);
-  const s = dropSpot(e.clientX, e.clientY); drag.spot = s;
+  let s = dropSpot(e.clientX, e.clientY); if (s && !dropOk(drag, s)) s = null; drag.spot = s;
   document.querySelectorAll('.grp.over').forEach(x => x.classList.remove('over'));
+  const id = s && s.card.dataset.id;
+  if (id !== drag.hoverId) {   // hovering over a closed list for a moment opens it
+    clearTimeout(drag.hoverT); drag.hoverId = id;
+    if (s && s.list.hidden) drag.hoverT = setTimeout(() => { if (drag && drag.hoverId === id) setOpen(s.card, true); }, 600);
+  }
   if (!s) { drag.line.remove(); return; }
-  s.list.closest('.grp').classList.add('over');
+  s.card.classList.add('over');
+  if (s.list.hidden) { drag.line.remove(); return; }
   const ref = s.items[s.idx] || null; ref ? s.list.insertBefore(drag.line, ref) : s.list.appendChild(drag.line);
 });
 function endDrag(e, ok) {
   if (!drag || e.pointerId !== drag.id) return;
-  const d = drag, s = d.spot; drag = null; d.ghost.remove(); d.line.remove();
+  const d = drag, s = d.spot; drag = null; clearTimeout(d.hoverT); d.ghost.remove(); d.line.remove();
   document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
   document.querySelectorAll('.grp.over').forEach(x => x.classList.remove('over')); document.body.classList.remove('dragging');
-  if (ok && s) { const msg = applyDrop(d, s, e.altKey || e.ctrlKey); render(); if (msg) toast(msg); }
+  if (ok && s) { const msg = applyDrop(d, s, e.altKey || e.ctrlKey); openG.add(s.card.dataset.id); render(); if (msg) toast(msg); }
 }
 document.addEventListener('pointerup', e => endDrag(e, true));
 document.addEventListener('pointercancel', e => endDrag(e, false));
@@ -308,7 +338,7 @@ $('#tracks').onclick = e => {
 function addGroup(kind, nameEl, artEl) {
   const n = nameEl.value.trim(); if (!n || lib[kind].some(g => g.name === n)) return;
   const g = { name: n }; const art = artEl && artEl.value.trim(); if (art) g.art = art;
-  g.tracks = []; if (kind === 'albums') g.colors = ['#nac0', '#nac1', '#nac2'].map(id => rgbStr($(id).value)); lib[kind].push(g); sel[kind].add(n); newG.add(kind + n);
+  g.tracks = []; if (kind === 'albums') g.colors = ['#nac0', '#nac1', '#nac2'].map(id => rgbStr($(id).value)); lib[kind].push(g); sel[kind].add(n); newG.add(kind + n); openG.add(kind + ':' + n);
   nameEl.value = ''; if (artEl) artEl.value = ''; render();
 }
 $('#aal').onclick = () => addGroup('albums', $('#nal'), $('#nar'));
