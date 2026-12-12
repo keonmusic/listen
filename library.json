@@ -13,7 +13,7 @@
   },
   "albums": [
     { "name": "Lux Novus", "art": "LN ost cover.png", "tracks": ["void", "spider", "monsterFactory", "ash", "mackiestheme", "thermis", "kothari"], "colors": ["0, 125, 153", "92, 0, 153", "153, 74, 97"] },
-    { "name": "Original Compositions", "art": "IMG_6281 square.png", "tracks": ["ofStarsAndSupernovas", "aboveThePain"], "colors": ["44,150,115", "47,138,152", "39,67,170"] }
+    { "name": "Original Compositions", "art": "RI_logo.png", "tracks": ["ofStarsAndSupernovas", "aboveThePain"], "colors": ["21,96,71", "28,109,104", "17,39,121"] }
   ],
   "playlists": [
     { "name": "Fight tracks", "tracks": ["spider", "monsterFactory"] },
