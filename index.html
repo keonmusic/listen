@@ -237,6 +237,8 @@ main:not(.home) #home,main.home .hd,main.home #rows{display:none}
 .plist .si{padding:12px 14px;border-bottom:1px solid rgba(102,205,170,.14)}
 .top .logo,.top .brand{cursor:pointer}
 @media(max-width:760px){.agrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}}
+.wordmark{background:none;border:0;padding:0;cursor:pointer;color:var(--text);font:400 clamp(28px,4.2vw,36px)/1 'cc-running-with-scissors-up',Georgia,serif;letter-spacing:.02em;white-space:nowrap;text-shadow:none}
+.top{z-index:5}
 </style>
 </head>
 <body>
@@ -260,7 +262,7 @@ main:not(.home) #home,main.home .hd,main.home #rows{display:none}
 </defs></svg>
 
 <header class="top">
-  <img class="logo" src="RI%20logo%20nobackground.png" alt="Rogue Industries">
+  <button class="wordmark" type="button" aria-label="Home">L1ST3N</button>
   <label class="sel"><span class="vh">Choose an album or playlist</span><select id="view"></select></label>
 </header>
 <aside class="side" aria-label="Albums and playlists"><nav id="pls"></nav></aside>
@@ -475,7 +477,7 @@ function goto(v) { view = v; $('#view').value = v; renderNav(); renderList(); $(
 $('#view').onchange = e => goto(+e.target.value);
 $('#pls').onclick = e => { const b = e.target.closest('[data-v]'); if (b) goto(+b.dataset.v); };
 $('#home').onclick = e => { const b = e.target.closest('[data-v]'); if (b) goto(+b.dataset.v); };
-$('.top').addEventListener('click', e => { if (e.target.closest('.logo,.brand')) goto(-1); });
+$('.top').addEventListener('click', e => { if (e.target.closest('.wordmark')) goto(-1); });
 $('#go').onclick = () => { if (view < 0) return; const L = lists[view].tracks; if (L.length) playFrom(L, shuffle ? Math.random() * L.length | 0 : 0); };
 $('#rows').onclick = e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -557,8 +559,6 @@ if ('mediaSession' in navigator) {
   for (const k in h) { try { navigator.mediaSession.setActionHandler(k, h[k]); } catch {} }
 }
 
-const logo = $('.logo'), logoFallback = () => { const d = document.createElement('div'); d.className = 'brand'; d.textContent = 'Rogue Industries'; logo.replaceWith(d); };
-logo.onerror = logoFallback; if (logo.complete && !logo.naturalWidth) logoFallback();
 /* ---------- intro splash: add "splash": { "url": "<link to an mp4>" } to library.json.
    Add "sound": false to play it muted, which lets browsers start it without a tap.
    If a muted video is still refused (iPhone Low Power Mode does this), the intro is skipped entirely. ---------- */
