@@ -19,7 +19,8 @@
   "playlists": [
     { "name": "Fight tracks", "tracks": ["spider", "monsterFactory"] },
     { "name": "Motifs", "tracks": ["void", "ash", "mackiestheme"] },
-    { "name": "Ambient", "tracks": ["kothari", "thermis"] }
+    { "name": "Ambient", "tracks": ["kothari", "thermis"] },
+    { "name": "Easy listening", "tracks": ["ash", "kothari", "thermis", "whyDidItHaveToHappenThisWay", "aboveThePain"] }
   ],
   "splash": {"url":"SplashScreen.mp4","sound":false}
 }
